@@ -76,8 +76,12 @@ find_package(ArrowAcero REQUIRED CONFIG)
 find_package(Parquet REQUIRED CONFIG)
 
 find_package(graphar REQUIRED CONFIG)
-find_package(libuv REQUIRED CONFIG)
-find_package(uvw REQUIRED CONFIG)
+# Usage events carry user/host/CPU/memory details only with this option (needs libuv/uvw).
+option(DUCKDB_GRAPHAR_SYSTEM_INFO "Add system information to usage analytics events" OFF)
+if(DUCKDB_GRAPHAR_SYSTEM_INFO)
+    find_package(libuv REQUIRED CONFIG)
+    find_package(uvw REQUIRED CONFIG)
+endif()
 
 # GraphAr's target carries `-Wl,--exclude-libs,ALL`, which would hide the
 # generated-extension-loader symbols in libduckdb.so that `unittest` needs to
@@ -131,9 +135,19 @@ target_include_directories(${LOADABLE_EXTENSION_NAME}
 
 set(EXTENSION_LIBRARIES
         graphar
-        ${Boost_LIBRARIES}
-        libuv::uv_a
-        uvw::uvw)
+        ${Boost_LIBRARIES})
+if(DUCKDB_GRAPHAR_SYSTEM_INFO)
+    list(APPEND EXTENSION_LIBRARIES libuv::uv_a uvw::uvw)
+endif()
+# A shared libgraphar hides mini-yaml; link its static copy directly.
+if(TARGET graphar_thirdparty)
+    list(APPEND EXTENSION_LIBRARIES graphar_thirdparty)
+endif()
+# Distro Arrow builds (e.g. Ubuntu) ship the S3 filesystem as a separate library.
+find_package(ArrowS3 CONFIG QUIET)
+if(TARGET ArrowS3::arrow_s3_shared)
+    list(APPEND EXTENSION_LIBRARIES ArrowS3::arrow_s3_shared)
+endif()
 
 target_link_libraries(${EXTENSION_NAME} ${EXTENSION_LIBRARIES})
 target_link_libraries(${LOADABLE_EXTENSION_NAME} ${EXTENSION_LIBRARIES})

@@ -11,6 +11,7 @@
 #include "functions/table/shortest_path.hpp"
 #include "functions/table/two_hop.hpp"
 #include "storage/graphar_storage.hpp"
+#include "v2/graphar_v2.hpp"
 
 #include <arrow/filesystem/filesystem.h>
 #include <arrow/filesystem/s3fs.h>
@@ -123,6 +124,7 @@ static void LoadInternal(ExtensionLoader& loader) {
     ReadHopFiltered::Register(loader);
     GraphArInfo::Register(loader);
     ShortestPath::Register(loader);
+    RegisterGraphArV2(loader);
 
     StorageExtension::Register(config, "duckdb_graphar", make_shared_ptr<GraphArStorageExtension>());
 }
